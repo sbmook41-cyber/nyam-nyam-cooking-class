@@ -1,0 +1,2019 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>냠냠 요리교실</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: linear-gradient(to bottom, #bfe9ff, #fdf6e3);
+    height: 100%;
+    font-family: 'Malgun Gothic', sans-serif;
+    user-select: none;
+  }
+  #gameCanvas {
+    display: block;
+    cursor: none;
+    touch-action: none;
+  }
+  #hud {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    color: #2b2b2b;
+    font-size: 28px;
+    font-weight: bold;
+    text-shadow: 0 2px 4px rgba(255,255,255,0.8);
+    z-index: 10;
+  }
+  #lives {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    color: #e6392e;
+    font-size: 28px;
+    font-weight: bold;
+    text-shadow: 0 2px 4px rgba(255,255,255,0.8);
+    z-index: 10;
+  }
+  #timerWrap {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    text-align: center;
+  }
+  #timerLabel {
+    color: #2b2b2b;
+    font-size: 13px;
+    font-weight: bold;
+    text-shadow: 0 1px 3px rgba(255,255,255,0.8);
+    margin-bottom: 3px;
+  }
+  #timerBar {
+    width: 260px;
+    height: 24px;
+    background: rgba(255,255,255,0.45);
+    border: 2px solid rgba(43,43,43,0.4);
+    border-radius: 13px;
+    overflow: hidden;
+  }
+  #timerFill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #4ac96a, #ffbe3d);
+    transition: width 0.2s linear, background 0.3s linear;
+  }
+  #timerFill.low {
+    background: linear-gradient(90deg, #ff5b3d, #e6392e);
+  }
+  #overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.55);
+    color: #fff;
+    z-index: 20;
+    text-align: center;
+  }
+  #overlayContent {
+    width: 100%;
+    max-width: 920px;
+    max-height: 92vh;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 16px;
+  }
+  #overlay h1 {
+    font-size: 38px;
+    margin-bottom: 10px;
+    overflow-wrap: break-word;
+    word-break: keep-all;
+    text-shadow: 0 3px 6px rgba(0,0,0,0.7);
+  }
+  #overlay p {
+    font-size: 15px;
+    opacity: 0.9;
+    margin: 10px 0 14px;
+    line-height: 1.5;
+  }
+  .guideRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: stretch;
+    justify-content: center;
+  }
+  .guidePanel {
+    flex: 1 1 190px;
+    min-width: 170px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+  .guidePanel h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    opacity: 0.95;
+  }
+  .guidePanel ul {
+    margin: 0 0 12px;
+    padding-left: 18px;
+  }
+  .guidePanel ul:last-child { margin-bottom: 0; }
+  .guideCenter {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+  }
+  #guideCanvas {
+    background: rgba(255,255,255,0.15);
+    border-radius: 14px;
+    max-width: 100%;
+    display: block;
+  }
+  .recipeItem { margin-bottom: 4px; }
+  #overlay button {
+    padding: 14px 36px;
+    font-size: 20px;
+    font-weight: bold;
+    border: none;
+    border-radius: 30px;
+    background: #ffbe3d;
+    color: #3a1c58;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  #overlay button:hover {
+    background: #ffd06b;
+  }
+  #skipEndBtn {
+    position: fixed;
+    top: 128px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    padding: 8px 20px;
+    font-size: 14px;
+    font-weight: bold;
+    border: none;
+    border-radius: 20px;
+    background: #ffffff;
+    color: #2b2b2b;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+  }
+  #skipEndBtn:hover {
+    background: #f0f0f0;
+  }
+  .hidden { display: none !important; }
+
+  @media (max-width: 480px) {
+    #hud, #lives {
+      font-size: 18px;
+      top: 10px;
+    }
+    #hud { left: 10px; }
+    #lives { right: 10px; }
+    #timerWrap { top: 52px; }
+    #timerLabel { font-size: 11px; }
+    #timerBar { width: 170px; height: 18px; }
+    #skipEndBtn { top: 168px; font-size: 12px; padding: 6px 16px; }
+    #overlay h1 { font-size: 26px; }
+    #overlay p { font-size: 13px; }
+    .guidePanel { font-size: 12px; padding: 10px 12px; }
+    .guidePanel h3 { font-size: 13.5px; }
+    #overlayContent { padding: 8px 10px; }
+    #overlay button { padding: 12px 28px; font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="hud">점수: 0</div>
+<div id="timerWrap">
+  <div id="timerLabel">⚡ 에너지: 30</div>
+  <div id="timerBar"><div id="timerFill"></div></div>
+</div>
+<div id="lives">❤❤❤</div>
+<button id="skipEndBtn" class="hidden">결과 보기 →</button>
+<canvas id="gameCanvas"></canvas>
+
+<div id="overlay">
+  <div id="overlayContent">
+    <h1 id="overlayTitle">🍳 냠냠 요리교실 🍳</h1>
+    <p id="overlaySub"></p>
+    <div class="guideRow">
+      <div class="guidePanel">
+        <h3>🎮 조작 방법</h3>
+        <ul>
+          <li>마우스로 <b>일직선</b>으로 드래그</li>
+          <li>재료 <b>2개를 동시에</b> 자르면 접시에 담김</li>
+          <li>짝이 안 보이면 <b>혼자라도 잘라서</b> 목숨 지키기</li>
+          <li>레벨마다 정해진 요리 개수를 완성하면 클리어! (총 4레벨)</li>
+          <li>레벨 1은 느리게 시작해서 레벨이 오를수록 빨라져요</li>
+          <li>재료 3개 놓치거나 폭탄 자르면 그 레벨 실패</li>
+        </ul>
+        <h3>🎨 테두리 색</h3>
+        <ul>
+          <li><span style="color:#ff69b4">●</span> 분홍 = 과일</li>
+          <li><span style="color:#46be46">●</span> 초록 = 야채</li>
+          <li><span style="color:#ff8c32">●</span> 주황 = 고기</li>
+        </ul>
+      </div>
+      <div class="guideCenter">
+        <canvas id="guideCanvas" width="460" height="400"></canvas>
+      </div>
+      <div class="guidePanel">
+        <h3>🍽️ 완성 가능한 요리</h3>
+        <div id="recipeList"></div>
+      </div>
+    </div>
+    <button id="startBtn">게임 시작</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById('gameCanvas');
+  let ctx = canvas.getContext('2d');
+  const mainCtx = ctx;
+  const guideCanvas = document.getElementById('guideCanvas');
+  const guideCtx = guideCanvas.getContext('2d');
+  const hud = document.getElementById('hud');
+  const livesEl = document.getElementById('lives');
+  const timerLabel = document.getElementById('timerLabel');
+  const timerFill = document.getElementById('timerFill');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlaySub = document.getElementById('overlaySub');
+  const recipeListEl = document.getElementById('recipeList');
+  const startBtn = document.getElementById('startBtn');
+  const skipEndBtn = document.getElementById('skipEndBtn');
+
+  let W, H;
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const GRAVITY = 0.28 / 9;
+  const FRUIT_TYPES = [
+    { name: 'apple', shape: 'apple', category: 'fruit', color: '#e6392e', innerColor: '#ffdcd2', accent: '#8a2a18', r: 80 },
+    { name: 'watermelon', shape: 'watermelon', category: 'fruit', color: '#3fae4c', innerColor: '#ff5c7a', accent: '#1f7a2c', r: 96 },
+    { name: 'orange', shape: 'orange', category: 'fruit', color: '#ff9a1f', innerColor: '#ffd48a', accent: '#cc7a10', r: 78 },
+    { name: 'grape', shape: 'grape', category: 'fruit', color: '#7a3fb5', innerColor: '#c9a6ef', accent: '#4a2570', r: 62 },
+    { name: 'lemon', shape: 'lemon', category: 'fruit', color: '#f4e04d', innerColor: '#fbf4b8', accent: '#c9b32f', r: 70 },
+    { name: 'banana', shape: 'banana', category: 'fruit', color: '#f6d54a', innerColor: '#fff6d0', accent: '#8a6a1f', r: 74 },
+    { name: 'strawberry', shape: 'strawberry', category: 'fruit', color: '#e0264f', innerColor: '#ffd3de', accent: '#3fae4c', r: 66 },
+    { name: 'pineapple', shape: 'pineapple', category: 'fruit', color: '#e0a930', innerColor: '#fff2b8', accent: '#8a6a1f', r: 82 },
+    { name: 'kiwi', shape: 'kiwi', category: 'fruit', color: '#8a5a2b', innerColor: '#c8e06a', accent: '#5c3a1a', r: 68 },
+    { name: 'cherry', shape: 'cherry', category: 'fruit', color: '#b0163a', innerColor: '#ffccd6', accent: '#3fae4c', r: 56 }
+  ];
+  const INGREDIENT_TYPES = [
+    { name: 'beef', shape: 'beef', category: 'meat', color: '#b5443a', innerColor: '#e8877a', accent: '#7a2a20', r: 66 },
+    { name: 'pork', shape: 'pork', category: 'meat', color: '#e8a5a0', innerColor: '#f7c9c0', accent: '#c97a70', r: 64 },
+    { name: 'chicken', shape: 'chicken', category: 'meat', color: '#e8c9a0', innerColor: '#f7e2c0', accent: '#c9a05a', r: 62 },
+    { name: 'onion', shape: 'onion', category: 'veggie', color: '#e8d9c0', innerColor: '#fdfaf0', accent: '#c9a05a', r: 60 },
+    { name: 'lettuce', shape: 'lettuce', category: 'veggie', color: '#7ac93f', innerColor: '#c8e880', accent: '#4a8a2a', r: 68 },
+    { name: 'tomato', shape: 'tomato', category: 'veggie', color: '#e0392e', innerColor: '#ff8a7a', accent: '#8a2a18', r: 64 },
+    { name: 'chilipepper', shape: 'chilipepper', category: 'veggie', color: '#d0281f', innerColor: '#fff6da', accent: '#8a1a10', r: 58 },
+    { name: 'cucumber', shape: 'cucumber', category: 'veggie', color: '#5a9a3a', innerColor: '#eaf6cf', accent: '#3a6a20', r: 64 },
+    { name: 'eggplant', shape: 'eggplant', category: 'veggie', color: '#5a3570', innerColor: '#fff8ee', accent: '#3a2050', r: 62 }
+  ];
+  const ALL_ITEM_TYPES = FRUIT_TYPES.concat(INGREDIENT_TYPES);
+  const VEGGIE_TYPES = INGREDIENT_TYPES.filter(t => t.category === 'veggie');
+  const MEAT_TYPES = INGREDIENT_TYPES.filter(t => t.category === 'meat');
+
+  function pickRandomType() {
+    const roll = Math.random();
+    let pool;
+    if (roll < 0.5) pool = FRUIT_TYPES;
+    else if (roll < 0.75) pool = VEGGIE_TYPES;
+    else pool = MEAT_TYPES;
+    return pool[Math.floor(rand(0, pool.length))];
+  }
+  const RECIPES = [
+    { a: 'beef', b: 'onion', dish: '불고기' },
+    { a: 'pork', b: 'onion', dish: '제육볶음' },
+    { a: 'chicken', b: 'lettuce', dish: '치킨샐러드' },
+    { a: 'tomato', b: 'lettuce', dish: '토마토샐러드' },
+    { a: 'eggplant', b: 'chilipepper', dish: '가지고추볶음' },
+    { a: 'cucumber', b: 'chilipepper', dish: '오이고추무침' },
+    { a: 'beef', b: 'lettuce', dish: '소고기쌈', hidden: true },
+    { a: 'pork', b: 'lettuce', dish: '삼겹살쌈', hidden: true }
+  ];
+  const DESSERT_KINDS = ['스무디', '주스', '타르트', '파르페', '샐러드', '콩포트', '빙수', '잼', '케이크', '무스'];
+  const BOMB_TYPE = { name: 'bomb', shape: 'bomb', color: '#4a3a52', innerColor: '#6b3fa0', accent: '#2c2233', r: 76 };
+  const KOREAN_NAME = {
+    apple: '사과', watermelon: '수박', orange: '오렌지', grape: '포도', lemon: '레몬',
+    banana: '바나나', strawberry: '딸기', pineapple: '파인애플', kiwi: '키위', cherry: '체리',
+    beef: '소고기', pork: '돼지고기', chicken: '닭고기', onion: '양파', lettuce: '상추',
+    tomato: '토마토', chilipepper: '고추', cucumber: '오이', eggplant: '가지'
+  };
+
+  function dessertName(type1, type2) {
+    const kind = DESSERT_KINDS[Math.floor(Math.random() * DESSERT_KINDS.length)];
+    if (type1.name === type2.name) return KOREAN_NAME[type1.name] + ' ' + kind;
+    return KOREAN_NAME[type1.name] + '×' + KOREAN_NAME[type2.name] + ' ' + kind;
+  }
+
+  function findRecipe(name1, name2) {
+    return RECIPES.find(r => (r.a === name1 && r.b === name2) || (r.a === name2 && r.b === name1));
+  }
+
+  function isValidCombo(type1, type2) {
+    if (type1.category === 'fruit' && type2.category === 'fruit') {
+      return { dessert: true, dish: dessertName(type1, type2) };
+    }
+    const recipe = findRecipe(type1.name, type2.name);
+    if (recipe) return { dessert: false, dish: recipe.dish };
+    return null;
+  }
+
+  let fruits = [];
+  let particles = [];
+  let score = 0;
+  let lives = 3;
+  let running = false;
+  let spawnTimer = 0;
+  let spawnInterval = 210;
+  let elapsedFrames = 0;
+
+  const LEVEL_DURATION = 30;
+  let timeLeft = LEVEL_DURATION;
+  let startTime = 0;
+
+  const TOTAL_LEVELS = 4;
+  const PLATES_FOR_LEVEL = { 1: 2, 2: 3, 3: 4, 4: 4 };
+  let currentLevel = 1;
+  let plates = 0;
+  let plateSlots = [];
+  let dragHits = [];
+  let dragPath = [];
+  let missPopups = [];
+  let energyPopups = [];
+  const ENERGY_PER_SLICE = 1.5;
+  let endPending = null;
+  let endTimer = 0;
+  let endAction = 'restart';
+  const END_PAUSE_FRAMES = 240;
+
+  const BASE_SPEED_DIV = 2.5;
+  const LEVEL_CONFIG = {
+    1: { speedMult: 0.7, bombChance: 0, spawnInterval: 130, guaranteedCombo: 0.9 },
+    2: { speedMult: 0.85, bombChance: 0.05, spawnInterval: 115, guaranteedCombo: 0.55 },
+    3: { speedMult: 1.0, bombChance: 0.1, spawnInterval: 105, guaranteedCombo: 0.25 },
+    4: { speedMult: 1.15, bombChance: 0.17, spawnInterval: 95, guaranteedCombo: 0.05 }
+  };
+
+  function getLevel() {
+    return currentLevel;
+  }
+
+  function typeByName(name) {
+    return ALL_ITEM_TYPES.find(t => t.name === name);
+  }
+
+  let trail = [];
+  let dragging = false;
+  let pointerPos = { x: 0, y: 0 };
+  let pointerAngle = -0.7;
+
+  function rand(min, max) { return Math.random() * (max - min) + min; }
+
+  function spawnOne(type, isBomb, xOverride, vyOverride) {
+    const r = type.r;
+    const x = xOverride !== undefined ? xOverride : rand(r + 20, W - r - 20);
+    const mult = LEVEL_CONFIG[getLevel()].speedMult;
+    const vy = vyOverride !== undefined ? vyOverride : -(rand(15, 19) / BASE_SPEED_DIV) * mult;
+    const vx = (rand(-3.5, 3.5) / BASE_SPEED_DIV) * mult;
+    fruits.push({
+      x, y: H + r + 10,
+      vx, vy,
+      r,
+      rotation: rand(0, Math.PI * 2),
+      rotSpeed: rand(-0.05, 0.05),
+      sliced: false,
+      isBomb,
+      type,
+      halves: null
+    });
+  }
+
+  function spawnTwinPair() {
+    const cfg = LEVEL_CONFIG[getLevel()];
+    const baseVy = -(rand(15, 19) / BASE_SPEED_DIV) * cfg.speedMult;
+    let type1, type2;
+    if (Math.random() < cfg.guaranteedCombo) {
+      if (Math.random() < 0.5) {
+        type1 = FRUIT_TYPES[Math.floor(rand(0, FRUIT_TYPES.length))];
+        type2 = FRUIT_TYPES[Math.floor(rand(0, FRUIT_TYPES.length))];
+      } else {
+        const recipe = RECIPES[Math.floor(rand(0, RECIPES.length))];
+        type1 = typeByName(recipe.a);
+        type2 = typeByName(recipe.b);
+      }
+    } else {
+      type1 = pickRandomType();
+      type2 = pickRandomType();
+    }
+    const gap = type1.r + type2.r + 30;
+    const half = gap / 2;
+    const margin = Math.max(type1.r, type2.r) + 20;
+    const centerX = rand(margin + half, W - margin - half);
+    spawnOne(type1, false, centerX - half, baseVy + rand(-0.3, 0.3));
+    spawnOne(type2, false, centerX + half, baseVy + rand(-0.3, 0.3));
+  }
+
+  function spawnFruit() {
+    const bombChance = LEVEL_CONFIG[getLevel()].bombChance;
+    if (Math.random() < bombChance) {
+      spawnOne(BOMB_TYPE, true);
+      return;
+    }
+    if (Math.random() < 0.4) {
+      spawnTwinPair();
+    } else {
+      spawnOne(pickRandomType(), false);
+    }
+  }
+
+  function makeParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x, y,
+        vx: rand(-6, 6),
+        vy: rand(-8, -1),
+        r: rand(2, 5),
+        color,
+        life: 40
+      });
+    }
+  }
+
+  function sliceFruit(f, dirX, dirY) {
+    f.sliced = true;
+    const speed = Math.hypot(dirX, dirY) || 1;
+    const nx = -dirY / speed;
+    const ny = dirX / speed;
+    f.halves = [
+      { x: f.x, y: f.y, vx: f.vx + nx * 4, vy: f.vy + ny * 4 - 2, rot: f.rotation, rotSpeed: 0.15, side: -1 },
+      { x: f.x, y: f.y, vx: f.vx - nx * 4, vy: f.vy - ny * 4 - 2, rot: f.rotation, rotSpeed: -0.15, side: 1 }
+    ];
+    makeParticles(f.x, f.y, f.isBomb ? '#333' : f.type.innerColor, f.isBomb ? 20 : 14);
+  }
+
+  function updateHUD() {
+    hud.textContent = '점수: ' + score;
+    let hearts = '';
+    for (let i = 0; i < lives; i++) hearts += '❤';
+    for (let i = lives; i < 3; i++) hearts += '🖤';
+    livesEl.textContent = hearts;
+    timerLabel.textContent = '⚡ 에너지: ' + Math.ceil(timeLeft);
+    const pct = Math.max(0, Math.min(100, (timeLeft / LEVEL_DURATION) * 100));
+    timerFill.style.width = pct + '%';
+    timerFill.classList.toggle('low', timeLeft <= 10);
+  }
+
+  function endGame(reason) {
+    if (endPending) return;
+    endPending = reason;
+    endTimer = END_PAUSE_FRAMES;
+    skipEndBtn.classList.remove('hidden');
+  }
+
+  function finishEndGame(reason) {
+    running = false;
+    skipEndBtn.classList.add('hidden');
+    let title, why;
+    if (reason === 'levelClear') {
+      if (currentLevel >= TOTAL_LEVELS) {
+        title = '🎉 모든 레벨 클리어! 완전 성공! 🎉';
+        why = '레벨 ' + TOTAL_LEVELS + '까지 요리를 다 완성했어요! 최고예요!';
+        startBtn.textContent = '처음부터 다시';
+        endAction = 'restart';
+      } else {
+        title = '🎉 레벨 ' + currentLevel + ' 클리어! 🎉';
+        why = '요리 ' + PLATES_FOR_LEVEL[currentLevel] + '개를 완성했어요! 다음 레벨은 조금 더 빨라져요.';
+        startBtn.textContent = '레벨 ' + (currentLevel + 1) + ' 도전!';
+        endAction = 'nextLevel';
+      }
+    } else if (reason === 'time') {
+      title = '⏰ 시간 종료 ⏰';
+      why = '레벨 ' + currentLevel + '에서 요리 ' + plates + '/' + PLATES_FOR_LEVEL[currentLevel] + '개를 완성한 상태에서 시간이 다 됐어요.';
+      startBtn.textContent = '이 레벨 다시 도전';
+      endAction = 'retry';
+    } else if (reason === 'bomb') {
+      title = '💣 폭탄을 잘랐어요 💣';
+      why = '레벨 ' + currentLevel + '에서 요리 ' + plates + '/' + PLATES_FOR_LEVEL[currentLevel] + '개를 완성한 상태에서 폭탄을 잘라 게임이 끝났어요.';
+      startBtn.textContent = '이 레벨 다시 도전';
+      endAction = 'retry';
+    } else {
+      title = '😢 재료를 너무 많이 놓쳤어요 😢';
+      why = '레벨 ' + currentLevel + '에서 요리 ' + plates + '/' + PLATES_FOR_LEVEL[currentLevel] + '개를 완성한 상태에서 재료 3개를 놓쳤어요.';
+      startBtn.textContent = '이 레벨 다시 도전';
+      endAction = 'retry';
+    }
+    overlayTitle.textContent = title;
+    overlaySub.innerHTML = why + '<br>총 점수: <b>' + score + '</b>';
+    overlay.classList.remove('hidden');
+  }
+
+  function startLevel(levelNum) {
+    currentLevel = levelNum;
+    fruits = [];
+    particles = [];
+    lives = 3;
+    spawnTimer = 0;
+    spawnInterval = 210;
+    elapsedFrames = 0;
+    timeLeft = LEVEL_DURATION;
+    startTime = performance.now();
+    plates = 0;
+    plateSlots = [];
+    for (let i = 0; i < PLATES_FOR_LEVEL[currentLevel]; i++) plateSlots.push({ filled: false });
+    dragHits = [];
+    dragPath = [];
+    missPopups = [];
+    energyPopups = [];
+    endPending = null;
+    endTimer = 0;
+    updateHUD();
+    overlay.classList.add('hidden');
+    running = true;
+  }
+
+  function restartGame() {
+    score = 0;
+    startLevel(1);
+  }
+
+  function drawFruitShape(f, xOverride, yOverride, rotOverride, clipSide) {
+    const x = xOverride !== undefined ? xOverride : f.x;
+    const y = yOverride !== undefined ? yOverride : f.y;
+    const rot = rotOverride !== undefined ? rotOverride : f.rotation;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+
+    if (clipSide) {
+      ctx.beginPath();
+      if (clipSide === -1) ctx.rect(-f.r - 5, -f.r - 5, f.r + 5, (f.r + 5) * 2);
+      else ctx.rect(0, -f.r - 5, f.r + 5, (f.r + 5) * 2);
+      ctx.clip();
+    }
+
+    if (f.sliced) {
+      drawFruitSlice(f.r, f.type);
+    } else {
+      if (!f.isBomb) {
+        const ringColor = categoryColor(f.type.category);
+        if (ringColor) {
+          ctx.beginPath();
+          ctx.arc(0, 0, f.r * 1.18, 0, Math.PI * 2);
+          ctx.strokeStyle = ringColor;
+          ctx.lineWidth = Math.max(3, f.r * 0.09);
+          ctx.stroke();
+        }
+      }
+      drawFruitBody(f.r, f.type);
+      ctx.beginPath();
+      ctx.ellipse(-f.r * 0.3, -f.r * 0.3, f.r * 0.22, f.r * 0.13, -0.6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function categoryColor(category) {
+    if (category === 'fruit') return 'rgba(255,105,180,0.65)';
+    if (category === 'veggie') return 'rgba(70,190,70,0.65)';
+    if (category === 'meat') return 'rgba(255,140,50,0.65)';
+    return null;
+  }
+
+  function drawGuide() {
+    ctx = guideCtx;
+    ctx.clearRect(0, 0, guideCanvas.width, guideCanvas.height);
+    const cols = 5;
+    const cellW = guideCanvas.width / cols;
+    const cellH = 95;
+    ALL_ITEM_TYPES.forEach((type, i) => {
+      const col = i % cols, row = Math.floor(i / cols);
+      const x = cellW * col + cellW / 2;
+      const y = cellH * row + 42;
+      ctx.save();
+      ctx.translate(x, y);
+      const ring = categoryColor(type.category);
+      if (ring) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 30, 0, Math.PI * 2);
+        ctx.strokeStyle = ring;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      drawFruitBody(24, type);
+      ctx.restore();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(KOREAN_NAME[type.name] || type.name, x, y + 46);
+    });
+    ctx = mainCtx;
+  }
+
+  function buildRecipeList() {
+    const items = RECIPES.filter(r => !r.hidden).map(r =>
+      '<div class="recipeItem">' + KOREAN_NAME[r.a] + ' + ' + KOREAN_NAME[r.b] + ' → <b>' + r.dish + '</b></div>'
+    ).join('');
+    recipeListEl.innerHTML = '<div class="recipeItem">🍓 과일 + 과일 → <b>디저트</b> (아무 조합이나 OK)</div>' + items;
+  }
+
+  function drawSlicedFace(r, color, innerColor, accent) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 8, 0, Math.PI * 2);
+    ctx.fillStyle = innerColor;
+    ctx.fill();
+    ctx.fillStyle = accent;
+    for (let i = 0; i < 5; i++) {
+      const ang = i * (Math.PI * 2 / 5) + 0.4;
+      ctx.beginPath();
+      ctx.arc(Math.cos(ang) * r * 0.45, Math.sin(ang) * r * 0.45, r * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawFruitSlice(r, type) {
+    switch (type.shape) {
+      case 'apple': drawAppleSlice(r, type); break;
+      case 'watermelon': drawWatermelonSlice(r, type); break;
+      case 'orange': drawCitrusSlice(r, type); break;
+      case 'lemon': drawCitrusSlice(r, type); break;
+      case 'grape': drawGrapeSlice(r, type); break;
+      case 'banana': drawBananaSlice(r, type); break;
+      case 'strawberry': drawStrawberrySlice(r, type); break;
+      case 'pineapple': drawPineappleSlice(r, type); break;
+      case 'kiwi': drawKiwiSlice(r, type); break;
+      case 'cherry': drawCherrySlice(r, type); break;
+      case 'beef': drawBeefSlice(r, type); break;
+      case 'pork': drawPorkSlice(r, type); break;
+      case 'chicken': drawChickenSlice(r, type); break;
+      case 'onion': drawOnionSlice(r, type); break;
+      case 'lettuce': drawLettuceSlice(r, type); break;
+      case 'tomato': drawTomatoSlice(r, type); break;
+      case 'chilipepper': drawChiliSlice(r, type); break;
+      case 'cucumber': drawCucumberSlice(r, type); break;
+      case 'eggplant': drawEggplantSlice(r, type); break;
+      default: drawSlicedFace(r, type.color, type.innerColor, type.accent);
+    }
+  }
+
+  function drawAppleSlice(r, type) {
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.9);
+    ctx.quadraticCurveTo(r * 0.75, 0, 0, r * 0.9);
+    ctx.quadraticCurveTo(-r * 0.35, 0, 0, -r * 0.9);
+    ctx.fillStyle = type.innerColor;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.9);
+    ctx.quadraticCurveTo(r * 0.75, 0, 0, r * 0.9);
+    ctx.strokeStyle = type.color;
+    ctx.lineWidth = Math.max(2, r * 0.14);
+    ctx.stroke();
+    ctx.fillStyle = type.accent;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.05, -r * 0.15, r * 0.07, r * 0.14, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.05, r * 0.15, r * 0.07, r * 0.14, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawWatermelonSlice(r, type) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, r * 0.86, -Math.PI * 0.35, Math.PI * 0.35);
+    ctx.closePath();
+    ctx.fillStyle = type.innerColor;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.86, -Math.PI * 0.35, Math.PI * 0.35);
+    ctx.lineWidth = Math.max(2, r * 0.16);
+    ctx.strokeStyle = '#eafbe0';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.98, -Math.PI * 0.35, Math.PI * 0.35);
+    ctx.lineWidth = Math.max(2, r * 0.12);
+    ctx.strokeStyle = type.color;
+    ctx.stroke();
+    ctx.fillStyle = '#241a1a';
+    const seedSpots = [0.5, 0, -0.5];
+    for (const s of seedSpots) {
+      const rad = r * 0.45;
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(s) * rad, Math.sin(s) * rad, r * 0.05, r * 0.08, s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawCitrusSlice(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff8e8';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.8, 0, Math.PI * 2);
+    ctx.fillStyle = type.innerColor;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = Math.max(1, r * 0.05);
+    const segs = 8;
+    for (let i = 0; i < segs; i++) {
+      const ang = i * (Math.PI * 2 / segs);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(ang) * r * 0.8, Math.sin(ang) * r * 0.8);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.1, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff8e8';
+    ctx.fill();
+  }
+
+  function drawGrapeSlice(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.innerColor;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r, Math.PI * 0.5, Math.PI * 1.5);
+    ctx.closePath();
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(r * 0.15, 0, r * 0.14, r * 0.2, 0, 0, Math.PI * 2);
+    ctx.fillStyle = type.accent;
+    ctx.fill();
+  }
+
+  function drawBananaSlice(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.86, 0, Math.PI * 2);
+    ctx.fillStyle = type.innerColor;
+    ctx.fill();
+    ctx.fillStyle = '#8a6a1f';
+    for (let i = 0; i < 5; i++) {
+      const ang = i * (Math.PI * 2 / 5);
+      ctx.beginPath();
+      ctx.arc(Math.cos(ang) * r * 0.2, Math.sin(ang) * r * 0.2, r * 0.055, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawStrawberrySlice(r, type) {
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.9);
+    ctx.quadraticCurveTo(r * 0.85, r * 0.15, 0, -r * 0.75);
+    ctx.quadraticCurveTo(-r * 0.85, r * 0.15, 0, r * 0.9);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.15, r * 0.3, r * 0.45, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffeef2';
+    ctx.fill();
+    ctx.fillStyle = '#ffe27a';
+    for (let i = 0; i < 6; i++) {
+      const t = i / 5;
+      const ang = -Math.PI * 0.4 + t * Math.PI * 0.8;
+      ctx.beginPath();
+      ctx.ellipse(Math.sin(ang) * r * 0.5, Math.cos(ang) * r * 0.45 - r * 0.05, r * 0.05, r * 0.08, ang, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawPineappleSlice(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.strokeStyle = type.accent;
+    ctx.lineWidth = Math.max(1, r * 0.05);
+    for (let i = -3; i <= 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * r * 0.32, -r);
+      ctx.lineTo(i * r * 0.32 + r, r);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(i * r * 0.32, -r);
+      ctx.lineTo(i * r * 0.32 - r, r);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff6d0';
+    ctx.fill();
+  }
+
+  function drawKiwiSlice(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#8a5a2b';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2);
+    ctx.fillStyle = type.innerColor;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.25, 0, Math.PI * 2);
+    ctx.fillStyle = '#fdfbe8';
+    ctx.fill();
+    ctx.fillStyle = '#3a2a1a';
+    const seedCount = 10;
+    for (let i = 0; i < seedCount; i++) {
+      const ang = i * (Math.PI * 2 / seedCount);
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(ang) * r * 0.6, Math.sin(ang) * r * 0.6, r * 0.05, r * 0.03, ang, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawCherrySlice(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+    ctx.fillStyle = type.innerColor;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.22, r * 0.28, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#7a4a2a';
+    ctx.fill();
+  }
+
+  function drawBeefSlice(r, type) {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r, r * 0.75, 0, 0, Math.PI * 2);
+    ctx.fillStyle = type.innerColor;
+    ctx.fill();
+    ctx.strokeStyle = type.color;
+    ctx.lineWidth = Math.max(2, r * 0.12);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r, r * 0.75, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#fff5ee';
+    ctx.lineWidth = Math.max(1, r * 0.05);
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.6, i * r * 0.25);
+      ctx.quadraticCurveTo(0, i * r * 0.25 + r * 0.08, r * 0.6, i * r * 0.25 - r * 0.05);
+      ctx.stroke();
+    }
+  }
+
+  function drawPorkSlice(r, type) {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r, r * 0.75, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff0e0';
+    ctx.fill();
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r, r * 0.75, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = type.color;
+    for (let i = -2; i <= 2; i++) {
+      ctx.fillRect(-r * 1.1, i * r * 0.28 - r * 0.08, r * 2.2, r * 0.16);
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r, r * 0.75, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = type.accent;
+    ctx.lineWidth = Math.max(1.5, r * 0.08);
+    ctx.stroke();
+  }
+
+  function drawChickenSlice(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.innerColor;
+    ctx.fill();
+    ctx.strokeStyle = type.accent;
+    ctx.lineWidth = Math.max(1, r * 0.04);
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * r * 0.22, -r * 0.8);
+      ctx.lineTo(i * r * 0.22, r * 0.8);
+      ctx.stroke();
+    }
+  }
+
+  function drawOnionSlice(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#fdfaf0';
+    ctx.fill();
+    ctx.strokeStyle = type.accent;
+    ctx.lineWidth = Math.max(1.5, r * 0.06);
+    for (let i = 1; i <= 3; i++) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r * (i / 3.5), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function drawLettuceSlice(r, type) {
+    ctx.fillStyle = type.color;
+    ctx.beginPath();
+    const bumps = 7;
+    for (let i = 0; i < bumps; i++) {
+      const ang = i * (Math.PI * 2 / bumps);
+      const rr = r * (0.7 + (i % 2) * 0.2);
+      const px = Math.cos(ang) * rr, py = Math.sin(ang) * rr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = type.innerColor;
+    ctx.lineWidth = Math.max(1, r * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.6);
+    ctx.lineTo(0, r * 0.6);
+    ctx.stroke();
+  }
+
+  function drawTomatoSlice(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.86, 0, Math.PI * 2);
+    ctx.fillStyle = type.innerColor;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth = Math.max(1, r * 0.05);
+    const segs = 6;
+    for (let i = 0; i < segs; i++) {
+      const ang = i * (Math.PI * 2 / segs);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(ang) * r * 0.7, Math.sin(ang) * r * 0.7);
+      ctx.stroke();
+    }
+  }
+
+  function drawChiliSlice(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.65, 0, Math.PI * 2);
+    ctx.fillStyle = type.innerColor;
+    ctx.fill();
+    ctx.fillStyle = '#e8d34a';
+    for (let i = 0; i < 5; i++) {
+      const ang = i * (Math.PI * 2 / 5);
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(ang) * r * 0.35, Math.sin(ang) * r * 0.35, r * 0.08, r * 0.05, ang, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawCucumberSlice(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+    ctx.fillStyle = type.innerColor;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+    ctx.fillStyle = '#f8fbe0';
+    ctx.fill();
+    ctx.fillStyle = '#c8d98a';
+    const seedCount = 8;
+    for (let i = 0; i < seedCount; i++) {
+      const ang = i * (Math.PI * 2 / seedCount);
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(ang) * r * 0.5, Math.sin(ang) * r * 0.5, r * 0.05, r * 0.03, ang, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawEggplantSlice(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+    ctx.fillStyle = type.innerColor;
+    ctx.fill();
+    ctx.fillStyle = '#d9c9a3';
+    for (let i = 0; i < 14; i++) {
+      const ang = i * 2.4;
+      const rad = r * 0.15 + (i % 4) * r * 0.13;
+      if (rad > r * 0.7) continue;
+      ctx.beginPath();
+      ctx.arc(Math.cos(ang) * rad, Math.sin(ang) * rad, r * 0.02, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawFruitBody(r, type) {
+    switch (type.shape) {
+      case 'apple': drawApple(r, type); break;
+      case 'watermelon': drawWatermelon(r, type); break;
+      case 'orange': drawOrange(r, type); break;
+      case 'grape': drawGrape(r, type); break;
+      case 'lemon': drawLemon(r, type); break;
+      case 'banana': drawBanana(r, type); break;
+      case 'strawberry': drawStrawberry(r, type); break;
+      case 'pineapple': drawPineapple(r, type); break;
+      case 'kiwi': drawKiwi(r, type); break;
+      case 'cherry': drawCherry(r, type); break;
+      case 'beef': drawBeef(r, type); break;
+      case 'pork': drawPork(r, type); break;
+      case 'chicken': drawChicken(r, type); break;
+      case 'onion': drawOnion(r, type); break;
+      case 'lettuce': drawLettuce(r, type); break;
+      case 'tomato': drawTomato(r, type); break;
+      case 'chilipepper': drawChiliPepper(r, type); break;
+      case 'cucumber': drawCucumber(r, type); break;
+      case 'eggplant': drawEggplant(r, type); break;
+      case 'bomb': drawBomb(r, type); break;
+    }
+  }
+
+  function drawApple(r, type) {
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.9);
+    ctx.bezierCurveTo(r * 0.9, -r * 1.05, r * 1.05, r * 0.5, 0, r * 0.95);
+    ctx.bezierCurveTo(-r * 1.05, r * 0.5, -r * 0.9, -r * 1.05, 0, -r * 0.9);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.15, -r * 0.85);
+    ctx.quadraticCurveTo(0, -r * 0.65, r * 0.15, -r * 0.85);
+    ctx.strokeStyle = type.accent;
+    ctx.lineWidth = Math.max(2, r * 0.04);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.85);
+    ctx.lineTo(r * 0.08, -r * 1.15);
+    ctx.strokeStyle = '#6b4a2b';
+    ctx.lineWidth = Math.max(2, r * 0.06);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(r * 0.22, -r * 1.05, r * 0.18, r * 0.09, -0.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#3fae4c';
+    ctx.fill();
+  }
+
+  function drawWatermelon(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.strokeStyle = type.accent;
+    ctx.lineWidth = Math.max(2, r * 0.06);
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * r * 0.28, -r * 0.95);
+      ctx.quadraticCurveTo(i * r * 0.4, 0, i * r * 0.28, r * 0.95);
+      ctx.stroke();
+    }
+  }
+
+  function drawOrange(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.fillStyle = type.accent;
+    for (let i = 0; i < 22; i++) {
+      const ang = i * 2.4;
+      const rad = r * 0.2 + (i % 5) * r * 0.13;
+      if (rad > r * 0.85) continue;
+      ctx.beginPath();
+      ctx.arc(Math.cos(ang) * rad, Math.sin(ang) * rad, r * 0.03, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.95);
+    ctx.lineTo(0, -r * 1.12);
+    ctx.strokeStyle = '#5c7a2a';
+    ctx.lineWidth = Math.max(2, r * 0.05);
+    ctx.stroke();
+  }
+
+  function drawGrape(r, type) {
+    const berries = [
+      [0, -r * 0.5, r * 0.34], [-r * 0.35, -r * 0.1, r * 0.34], [r * 0.35, -r * 0.1, r * 0.34],
+      [-r * 0.6, r * 0.35, r * 0.3], [0, r * 0.4, r * 0.34], [r * 0.6, r * 0.35, r * 0.3],
+      [-r * 0.3, r * 0.75, r * 0.28], [r * 0.3, r * 0.75, r * 0.28]
+    ];
+    ctx.fillStyle = type.color;
+    for (const b of berries) {
+      ctx.beginPath();
+      ctx.arc(b[0], b[1], b[2], 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    for (const b of berries) {
+      ctx.beginPath();
+      ctx.arc(b[0] - b[2] * 0.3, b[1] - b[2] * 0.3, b[2] * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#5c3a1a';
+    ctx.lineWidth = Math.max(2, r * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.5);
+    ctx.lineTo(0, -r * 0.95);
+    ctx.stroke();
+  }
+
+  function drawLemon(r, type) {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.72, r * 0.95, 0, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.92, r * 0.12, r * 0.15, 0, 0, Math.PI * 2);
+    ctx.fillStyle = type.accent;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.92, r * 0.1, r * 0.12, 0, 0, Math.PI * 2);
+    ctx.fillStyle = type.accent;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 1.5;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.5, r * 0.85, i * 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function drawBanana(r, type) {
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.8, r * 0.5);
+    ctx.quadraticCurveTo(-r * 0.2, -r * 1.0, r * 0.75, -r * 0.55);
+    ctx.quadraticCurveTo(r * 0.35, -r * 0.25, -r * 0.15, r * 0.15);
+    ctx.quadraticCurveTo(-r * 0.4, r * 0.5, -r * 0.8, r * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.strokeStyle = type.accent;
+    ctx.lineWidth = Math.max(1.5, r * 0.03);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-r * 0.8, r * 0.5, r * 0.08, 0, Math.PI * 2);
+    ctx.fillStyle = '#6b4a2b';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(r * 0.75, -r * 0.55, r * 0.07, 0, Math.PI * 2);
+    ctx.fillStyle = '#6b4a2b';
+    ctx.fill();
+  }
+
+  function drawStrawberry(r, type) {
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.9);
+    ctx.bezierCurveTo(r * 0.95, r * 0.3, r * 0.75, -r * 0.6, 0, -r * 0.5);
+    ctx.bezierCurveTo(-r * 0.75, -r * 0.6, -r * 0.95, r * 0.3, 0, r * 0.9);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.fillStyle = '#ffe27a';
+    for (let i = 0; i < 10; i++) {
+      const ang = i * 0.62 + 0.3;
+      const rad = r * (0.25 + (i % 3) * 0.18);
+      const py = Math.sin(ang) * rad * 0.9 + r * 0.05;
+      const px = Math.cos(ang) * rad * 0.7;
+      if (py < -r * 0.4 || py > r * 0.85) continue;
+      ctx.beginPath();
+      ctx.ellipse(px, py, r * 0.025, r * 0.04, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = type.accent;
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.5);
+      ctx.lineTo(i * r * 0.18, -r * 0.85);
+      ctx.lineTo((i + 0.5) * r * 0.12, -r * 0.55);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function drawPineapple(r, type) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.12, r * 0.68, r * 0.85, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.12, r * 0.68, r * 0.85, 0, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.strokeStyle = type.accent;
+    ctx.lineWidth = Math.max(1.5, r * 0.025);
+    for (let i = -4; i <= 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * r * 0.22, -r * 0.9);
+      ctx.lineTo(i * r * 0.22 + r * 0.6, r * 1.1);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(i * r * 0.22, -r * 0.9);
+      ctx.lineTo(i * r * 0.22 - r * 0.6, r * 1.1);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.fillStyle = '#3fae4c';
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * r * 0.12, -r * 0.7);
+      ctx.lineTo(i * r * 0.12 - r * 0.06, -r * 1.25 - Math.abs(i) * r * 0.05);
+      ctx.lineTo(i * r * 0.12 + r * 0.1, -r * 0.7);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function drawKiwi(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    for (let i = 0; i < 30; i++) {
+      const ang = i * 2.4;
+      const rad = r * 0.2 + (i % 6) * r * 0.13;
+      if (rad > r * 0.9) continue;
+      ctx.beginPath();
+      ctx.arc(Math.cos(ang) * rad, Math.sin(ang) * rad, r * 0.02, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawCherry(r, type) {
+    const dx = r * 0.4;
+    ctx.beginPath();
+    ctx.arc(-dx, r * 0.3, r * 0.55, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(dx, r * 0.3, r * 0.55, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.strokeStyle = type.accent;
+    ctx.lineWidth = Math.max(2, r * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(-dx, r * 0.3 - r * 0.5);
+    ctx.quadraticCurveTo(-dx * 0.3, -r * 0.9, 0, -r * 1.0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(dx, r * 0.3 - r * 0.5);
+    ctx.quadraticCurveTo(dx * 0.3, -r * 0.9, 0, -r * 1.0);
+    ctx.stroke();
+  }
+
+  function drawBeef(r, type) {
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.9, -r * 0.4);
+    ctx.quadraticCurveTo(-r * 0.3, -r * 0.9, r * 0.5, -r * 0.6);
+    ctx.quadraticCurveTo(r * 0.95, -r * 0.1, r * 0.7, r * 0.5);
+    ctx.quadraticCurveTo(r * 0.1, r * 0.9, -r * 0.6, r * 0.6);
+    ctx.quadraticCurveTo(-r * 1.0, r * 0.2, -r * 0.9, -r * 0.4);
+    ctx.closePath();
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.strokeStyle = '#fff5ee';
+    ctx.lineWidth = Math.max(1.5, r * 0.05);
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.6, i * r * 0.25 - r * 0.1);
+      ctx.quadraticCurveTo(0, i * r * 0.25 + r * 0.1, r * 0.6, i * r * 0.25 - r * 0.15);
+      ctx.stroke();
+    }
+  }
+
+  function drawPork(r, type) {
+    function outline() {
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.85, -r * 0.55);
+      ctx.quadraticCurveTo(-r * 0.15, -r * 0.85, r * 0.8, -r * 0.5);
+      ctx.quadraticCurveTo(r * 0.95, r * 0.1, r * 0.6, r * 0.6);
+      ctx.quadraticCurveTo(r * 0.05, r * 0.92, -r * 0.65, r * 0.55);
+      ctx.quadraticCurveTo(-r * 1.0, r * 0.05, -r * 0.85, -r * 0.55);
+      ctx.closePath();
+    }
+    outline();
+    ctx.fillStyle = '#fff0e0';
+    ctx.fill();
+
+    ctx.save();
+    outline();
+    ctx.clip();
+    ctx.rotate(-0.22);
+    ctx.fillStyle = type.color;
+    for (let i = -3; i <= 3; i += 2) {
+      ctx.fillRect(i * r * 0.3 - r * 0.11, -r * 1.4, r * 0.22, r * 2.8);
+    }
+    ctx.restore();
+
+    outline();
+    ctx.strokeStyle = '#c97a70';
+    ctx.lineWidth = Math.max(1.5, r * 0.04);
+    ctx.stroke();
+  }
+
+  function drawChicken(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, -r * 0.1, r * 0.65, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.15, r * 0.35);
+    ctx.lineTo(-r * 0.1, r * 1.0);
+    ctx.lineTo(r * 0.1, r * 1.0);
+    ctx.lineTo(r * 0.15, r * 0.35);
+    ctx.closePath();
+    ctx.fillStyle = '#f4e9d8';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-r * 0.1, r * 1.0, r * 0.09, 0, Math.PI * 2);
+    ctx.arc(r * 0.1, r * 1.0, r * 0.09, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = type.accent;
+    for (let i = 0; i < 6; i++) {
+      const ang = i * 1.1;
+      ctx.beginPath();
+      ctx.arc(Math.cos(ang) * r * 0.35, -r * 0.1 + Math.sin(ang) * r * 0.35, r * 0.04, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawOnion(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, r * 0.05, r * 0.85, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.strokeStyle = type.accent;
+    ctx.lineWidth = Math.max(1.5, r * 0.04);
+    for (let i = 1; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.arc(0, r * 0.05, r * 0.85 * (i / 3), 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.75);
+    ctx.lineTo(r * 0.05, -r * 1.05);
+    ctx.strokeStyle = '#8a9a4a';
+    ctx.lineWidth = Math.max(1.5, r * 0.05);
+    ctx.stroke();
+  }
+
+  function drawLettuce(r, type) {
+    ctx.beginPath();
+    const bumps = 9;
+    for (let i = 0; i <= bumps; i++) {
+      const ang = -Math.PI * 0.05 - Math.PI * 0.9 * (i / bumps);
+      const wobble = (i % 2 === 0) ? 1 : 0.86;
+      const rx = Math.cos(ang) * r * wobble;
+      const ry = Math.sin(ang) * r * wobble;
+      if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+    }
+    ctx.quadraticCurveTo(-r * 0.15, r * 0.9, 0, r * 1.1);
+    ctx.quadraticCurveTo(r * 0.15, r * 0.9, r, -r * 0.02);
+    ctx.closePath();
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.strokeStyle = type.accent;
+    ctx.lineWidth = Math.max(1, r * 0.03);
+    ctx.stroke();
+
+    ctx.strokeStyle = type.innerColor;
+    ctx.lineWidth = Math.max(1.5, r * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(0, r * 1.05);
+    ctx.lineTo(0, -r * 0.55);
+    ctx.stroke();
+    ctx.lineWidth = Math.max(1, r * 0.03);
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.35);
+      ctx.quadraticCurveTo(s * r * 0.28, r * 0.05, s * r * 0.62, -r * 0.35);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = '#8a9a4a';
+    ctx.lineWidth = Math.max(1.5, r * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(0, r * 1.05);
+    ctx.lineTo(0, r * 1.25);
+    ctx.stroke();
+  }
+
+  function drawTomato(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, r * 0.05, r * 0.85, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.fillStyle = '#3fae4c';
+    for (let i = 0; i < 5; i++) {
+      const ang = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.7);
+      ctx.lineTo(Math.cos(ang) * r * 0.28, -r * 0.7 + Math.sin(ang) * r * 0.28 + r * 0.15);
+      ctx.lineTo(Math.cos(ang + 0.3) * r * 0.15, -r * 0.75);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function drawChiliPepper(r, type) {
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.15, -r * 0.9);
+    ctx.quadraticCurveTo(r * 0.6, -r * 0.5, r * 0.75, r * 0.1);
+    ctx.quadraticCurveTo(r * 0.85, r * 0.7, r * 0.95, r * 1.0);
+    ctx.quadraticCurveTo(r * 0.55, r * 0.85, r * 0.3, r * 0.4);
+    ctx.quadraticCurveTo(-r * 0.25, -r * 0.2, -r * 0.15, -r * 0.9);
+    ctx.closePath();
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.15, -r * 0.9);
+    ctx.lineTo(-r * 0.05, -r * 1.15);
+    ctx.strokeStyle = '#3fae4c';
+    ctx.lineWidth = Math.max(2, r * 0.08);
+    ctx.stroke();
+  }
+
+  function drawCucumber(r, type) {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.5, r * 0.95, 0, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.fillStyle = type.accent;
+    for (let i = 0; i < 12; i++) {
+      const t = (i / 11) * 2 - 1;
+      ctx.beginPath();
+      ctx.ellipse(Math.sin(i * 2.1) * r * 0.25, t * r * 0.8, r * 0.04, r * 0.03, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.85, r * 0.18, r * 0.1, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, r * 0.85, r * 0.18, r * 0.1, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#d8e8b0';
+    ctx.fill();
+  }
+
+  function drawEggplant(r, type) {
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.5);
+    ctx.quadraticCurveTo(r * 0.75, -r * 0.2, r * 0.55, r * 0.55);
+    ctx.quadraticCurveTo(r * 0.25, r * 1.0, 0, r * 1.0);
+    ctx.quadraticCurveTo(-r * 0.25, r * 1.0, -r * 0.55, r * 0.55);
+    ctx.quadraticCurveTo(-r * 0.75, -r * 0.2, 0, -r * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.fillStyle = '#3fae4c';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.3, -r * 0.45);
+    ctx.lineTo(0, -r * 0.85);
+    ctx.lineTo(r * 0.3, -r * 0.45);
+    ctx.lineTo(0, -r * 0.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.2, -r * 0.1, r * 0.15, r * 0.3, -0.4, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fill();
+  }
+
+  function drawBomb(r, type) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = type.color;
+    ctx.fill();
+    ctx.fillStyle = type.accent;
+    for (let i = 0; i < 10; i++) {
+      const ang = i * 2.4;
+      const rad = r * 0.3 + (i % 4) * r * 0.15;
+      if (rad > r * 0.85) continue;
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(ang) * rad, Math.sin(ang) * rad, r * 0.09, r * 0.05, ang, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#4a3220';
+    ctx.lineWidth = Math.max(2, r * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.92);
+    ctx.lineTo(r * 0.06, -r * 1.12);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(r * 0.06, -r * 1.14, r * 0.04, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,140,60,0.85)';
+    ctx.fill();
+  }
+
+  function drawPlate(x, y, slot) {
+    const PW = 66, PH = 42;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 10, PW, PH * 0.4, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.15)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(x, y, PW, PH, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#d8d0c0';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(x, y, PW * 0.7, PH * 0.65, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = '#e8e2d5';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    if (slot.filled && slot.types) {
+      if (slot.dessert) {
+        slot.types.forEach((type, i) => {
+          const px = x + (i === 0 ? -21 : 21);
+          const py = y - 2;
+          ctx.save();
+          ctx.translate(px, py);
+          drawFruitSlice(21, type);
+          ctx.restore();
+        });
+        ctx.save();
+        ctx.translate(x, y + 20);
+        ctx.rotate(0.5);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 9, 4, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#3fae4c';
+        ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.translate(x, y);
+        drawCookedDish(slot.types[0], slot.types[1]);
+        ctx.restore();
+      }
+      if (slot.dishName) {
+        ctx.fillStyle = '#5a4a3a';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(slot.dishName, x, y + PH + 18);
+      }
+    } else {
+      ctx.beginPath();
+      ctx.setLineDash([3, 3]);
+      ctx.arc(x, y, 21, 0, Math.PI * 2);
+      ctx.strokeStyle = '#c9c2b3';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  function drawCookedDish(type1, type2) {
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 28, 15, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(180,90,30,0.22)';
+    ctx.fill();
+
+    const colors = [type1.color, type1.innerColor, type2.color, type2.innerColor];
+    let seed = 42;
+    for (let i = 0; i < 16; i++) {
+      seed = (seed * 9301 + 49297) % 233280;
+      const rx = ((seed / 233280) - 0.5) * 48;
+      seed = (seed * 9301 + 49297) % 233280;
+      const ry = ((seed / 233280) - 0.5) * 26 - 2;
+      seed = (seed * 9301 + 49297) % 233280;
+      const size = 4 + (seed / 233280) * 4;
+      seed = (seed * 9301 + 49297) % 233280;
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, size, size * 0.7, (seed / 233280) * Math.PI, 0, Math.PI * 2);
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fill();
+    }
+
+    drawSteam(-16);
+  }
+
+  function drawSteam(topY) {
+    const t = elapsedFrames * 0.05;
+    for (let i = -1; i <= 1; i++) {
+      const baseX = i * 13;
+      const sway = Math.sin(t + i * 2.1) * 5;
+      ctx.beginPath();
+      ctx.moveTo(baseX, topY);
+      ctx.quadraticCurveTo(baseX + sway, topY - 15, baseX, topY - 28);
+      ctx.quadraticCurveTo(baseX - sway, topY - 41, baseX, topY - 54);
+      const grad = ctx.createLinearGradient(0, topY, 0, topY - 54);
+      grad.addColorStop(0, 'rgba(130,110,90,0.6)');
+      grad.addColorStop(1, 'rgba(130,110,90,0)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+  }
+
+  function drawSpoon(x, y, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    ctx.beginPath();
+    ctx.moveTo(-72, -6);
+    ctx.lineTo(12, -4);
+    ctx.lineTo(12, 4);
+    ctx.lineTo(-72, 6);
+    ctx.closePath();
+    const handleGrad = ctx.createLinearGradient(-72, 0, 12, 0);
+    handleGrad.addColorStop(0, '#8a5a2b');
+    handleGrad.addColorStop(1, '#d9a55f');
+    ctx.fillStyle = handleGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#6b4a2b';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(38, 0, 26, 17, 0, 0, Math.PI * 2);
+    const bowlGrad = ctx.createRadialGradient(30, -6, 4, 38, 0, 28);
+    bowlGrad.addColorStop(0, '#f0d19a');
+    bowlGrad.addColorStop(1, '#c9985a');
+    ctx.fillStyle = bowlGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#8a5a2b';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(30, -6, 8, 4, -0.4, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function update() {
+    if (endPending) {
+      endTimer--;
+      if (endTimer <= 0) {
+        const reason = endPending;
+        endPending = null;
+        finishEndGame(reason);
+      }
+      return;
+    }
+    if (!running) return;
+    elapsedFrames++;
+
+    timeLeft = Math.max(0, LEVEL_DURATION - (performance.now() - startTime) / 1000);
+    updateHUD();
+    if (timeLeft <= 0) {
+      endGame('time');
+      return;
+    }
+
+    spawnInterval = LEVEL_CONFIG[getLevel()].spawnInterval;
+    spawnTimer++;
+    if (spawnTimer >= spawnInterval) {
+      spawnTimer = 0;
+      spawnFruit();
+    }
+
+    for (let i = fruits.length - 1; i >= 0; i--) {
+      const f = fruits[i];
+      if (!f.sliced) {
+        f.vy += GRAVITY;
+        f.x += f.vx;
+        f.y += f.vy;
+        f.rotation += f.rotSpeed;
+
+        if (f.x - f.r < 0) {
+          f.x = f.r;
+          f.vx = Math.abs(f.vx);
+        } else if (f.x + f.r > W) {
+          f.x = W - f.r;
+          f.vx = -Math.abs(f.vx);
+        }
+
+        if (f.y - f.r > H + 50) {
+          fruits.splice(i, 1);
+          if (!f.isBomb) {
+            lives--;
+            updateHUD();
+            if (lives <= 0) {
+              endGame('missed');
+            }
+          }
+        }
+      } else {
+        let allGone = true;
+        for (const h of f.halves) {
+          h.vy += GRAVITY;
+          h.x += h.vx;
+          h.y += h.vy;
+          h.rot += h.rotSpeed;
+          if (h.y - f.r < H + 80) allGone = false;
+        }
+        if (allGone) fruits.splice(i, 1);
+      }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.vy += GRAVITY * 0.5;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life--;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = missPopups.length - 1; i >= 0; i--) {
+      missPopups[i].life--;
+      if (missPopups[i].life <= 0) missPopups.splice(i, 1);
+    }
+
+    for (let i = energyPopups.length - 1; i >= 0; i--) {
+      energyPopups[i].life--;
+      if (energyPopups[i].life <= 0) energyPopups.splice(i, 1);
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    for (const f of fruits) {
+      if (!f.sliced) {
+        drawFruitShape(f);
+      } else {
+        for (const h of f.halves) {
+          drawFruitShape(f, h.x, h.y, h.rot, h.side);
+        }
+      }
+    }
+
+    for (const p of particles) {
+      ctx.beginPath();
+      ctx.globalAlpha = Math.max(p.life / 40, 0);
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    if (trail.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(trail[0].x, trail[0].y);
+      for (let i = 1; i < trail.length; i++) ctx.lineTo(trail[i].x, trail[i].y);
+      ctx.strokeStyle = 'rgba(60,60,80,0.85)';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(60,60,80,0.6)';
+      ctx.shadowBlur = 8;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    if (running) {
+      const plateY = H - 70;
+      const spacing = Math.min(140, (W - 160) / Math.max(1, plateSlots.length - 1));
+      const totalWidth = spacing * (plateSlots.length - 1);
+      const startX = W / 2 - totalWidth / 2;
+      for (let i = 0; i < plateSlots.length; i++) {
+        drawPlate(startX + i * spacing, plateY, plateSlots[i]);
+      }
+      ctx.fillStyle = '#2b2b2b';
+      ctx.font = 'bold 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('레벨 ' + currentLevel + '/' + TOTAL_LEVELS + ' · 요리 ' + plates + ' / ' + PLATES_FOR_LEVEL[currentLevel], W / 2, plateY - 58);
+
+      for (const m of missPopups) {
+        ctx.globalAlpha = Math.max(m.life / 40, 0);
+        ctx.fillStyle = '#e6392e';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(m.text, m.x, m.y - (40 - m.life) * 0.6);
+        ctx.globalAlpha = 1;
+      }
+
+      for (const e of energyPopups) {
+        ctx.globalAlpha = Math.max(e.life / 30, 0);
+        ctx.fillStyle = '#2fae3f';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡+' + ENERGY_PER_SLICE, e.x, e.y - (30 - e.life) * 0.9);
+        ctx.globalAlpha = 1;
+      }
+
+      if (timeLeft <= 10) {
+        const pulse = 0.35 + 0.35 * Math.sin(elapsedFrames * 0.3);
+        const grad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+        grad.addColorStop(0, 'rgba(230,20,20,0)');
+        grad.addColorStop(1, 'rgba(230,20,20,' + pulse + ')');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    if (endPending) {
+      const bw = 300, bh = 46;
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(W / 2 - bw / 2, 68, bw, bh);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⏸ 결과를 확인해보세요...', W / 2, 68 + bh / 2 + 6);
+    }
+
+    drawSpoon(pointerPos.x, pointerPos.y, pointerAngle);
+  }
+
+  function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    if (e.touches && e.touches.length) {
+      return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+    }
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function checkSlices(x1, y1, x2, y2) {
+    if (!running || endPending) return;
+    const dx = x2 - x1, dy = y2 - y1;
+    const segLenSq = dx * dx + dy * dy;
+    for (const f of fruits) {
+      if (f.sliced) continue;
+      let hit;
+      if (segLenSq < 1) {
+        hit = Math.hypot(f.x - x1, f.y - y1) < f.r;
+      } else {
+        let t = ((f.x - x1) * dx + (f.y - y1) * dy) / segLenSq;
+        t = Math.max(0, Math.min(1, t));
+        const px = x1 + t * dx, py = y1 + t * dy;
+        hit = Math.hypot(f.x - px, f.y - py) < f.r;
+      }
+      if (hit) {
+        if (f.isBomb) {
+          makeParticles(f.x, f.y, '#ff3300', 30);
+          fruits = fruits.filter(ff => ff !== f);
+          lives = 0;
+          updateHUD();
+          endGame('bomb');
+          return;
+        } else {
+          sliceFruit(f, dx, dy);
+          score += 10;
+          timeLeft = Math.min(LEVEL_DURATION, timeLeft + ENERGY_PER_SLICE);
+          energyPopups.push({ x: f.x, y: f.y, life: 30 });
+          updateHUD();
+          dragHits.push(f.type);
+        }
+      }
+    }
+  }
+
+  function isStraightPath(path) {
+    if (path.length < 2) return false;
+    const p0 = path[0], p1 = path[path.length - 1];
+    const dx = p1.x - p0.x, dy = p1.y - p0.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 20) return false;
+    let maxDev = 0;
+    for (const p of path) {
+      const t = ((p.x - p0.x) * dx + (p.y - p0.y) * dy) / (len * len);
+      const projX = p0.x + t * dx, projY = p0.y + t * dy;
+      const dev = Math.hypot(p.x - projX, p.y - projY);
+      if (dev > maxDev) maxDev = dev;
+    }
+    return maxDev < len * 0.3;
+  }
+
+  function pointerDown(e) {
+    const p = getPos(e);
+    pointerPos = p;
+    if (!running) return;
+    dragging = true;
+    trail = [p];
+    dragHits = [];
+    dragPath = [p];
+  }
+  function pointerMove(e) {
+    const p = getPos(e);
+    const dx = p.x - pointerPos.x, dy = p.y - pointerPos.y;
+    if (Math.hypot(dx, dy) > 2) pointerAngle = Math.atan2(dy, dx);
+    pointerPos = p;
+    if (!dragging || !running) return;
+    const last = trail[trail.length - 1];
+    trail.push(p);
+    if (trail.length > 12) trail.shift();
+    dragPath.push(p);
+    if (last) checkSlices(last.x, last.y, p.x, p.y);
+  }
+  function pointerUp() {
+    dragging = false;
+    trail = [];
+    if (running && dragHits.length >= 2) {
+      const endPoint = dragPath[dragPath.length - 1] || { x: W / 2, y: H / 2 };
+      const straight = isStraightPath(dragPath);
+      const combo = straight ? isValidCombo(dragHits[0], dragHits[1]) : null;
+      if (combo) {
+        const slotIndex = plateSlots.findIndex(s => !s.filled);
+        if (slotIndex !== -1) {
+          plateSlots[slotIndex] = { filled: true, types: [dragHits[0], dragHits[1]], dessert: combo.dessert, dishName: combo.dish || null };
+          plates++;
+          score += 20;
+          updateHUD();
+          if (plates >= PLATES_FOR_LEVEL[currentLevel]) {
+            endGame('levelClear');
+          }
+        }
+      } else {
+        missPopups.push({ x: endPoint.x, y: endPoint.y, life: 40, text: straight ? '어울리지 않아요!' : '일직선으로!' });
+      }
+    }
+    dragHits = [];
+    dragPath = [];
+  }
+
+  canvas.addEventListener('mousedown', pointerDown);
+  canvas.addEventListener('mousemove', pointerMove);
+  window.addEventListener('mouseup', pointerUp);
+
+  canvas.addEventListener('touchstart', function (e) { e.preventDefault(); pointerDown(e); }, { passive: false });
+  canvas.addEventListener('touchmove', function (e) { e.preventDefault(); pointerMove(e); }, { passive: false });
+  canvas.addEventListener('touchend', function (e) { e.preventDefault(); pointerUp(); }, { passive: false });
+
+  startBtn.addEventListener('click', function () {
+    if (endAction === 'nextLevel') startLevel(currentLevel + 1);
+    else if (endAction === 'retry') startLevel(currentLevel);
+    else restartGame();
+  });
+
+  skipEndBtn.addEventListener('click', function () {
+    if (!endPending) return;
+    const reason = endPending;
+    endPending = null;
+    finishEndGame(reason);
+  });
+
+  drawGuide();
+  buildRecipeList();
+  updateHUD();
+  loop();
+})();
+</script>
+</body>
+</html>
