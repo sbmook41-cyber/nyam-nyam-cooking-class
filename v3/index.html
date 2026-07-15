@@ -371,6 +371,10 @@
   resize();
   window.addEventListener('resize', resize);
 
+  function sizeScale() {
+    return Math.max(0.45, Math.min(1, W / 900));
+  }
+
   const GRAVITY = 0.28 / 9;
   const FRUIT_TYPES = [
     { name: 'apple', shape: 'apple', category: 'fruit', color: '#e6392e', innerColor: '#ffdcd2', accent: '#8a2a18', r: 80 },
@@ -516,7 +520,7 @@
   function rand(min, max) { return Math.random() * (max - min) + min; }
 
   function spawnOne(type, isBomb, xOverride, vyOverride) {
-    const r = type.r;
+    const r = type.r * sizeScale();
     const x = xOverride !== undefined ? xOverride : rand(r + 20, W - r - 20);
     const mult = getEffectiveConfig(getLevel()).speedMult;
     const vy = vyOverride !== undefined ? vyOverride : -(rand(15, 19) / BASE_SPEED_DIV) * mult;
@@ -551,9 +555,11 @@
       type1 = pickRandomType();
       type2 = pickRandomType();
     }
-    const gap = type1.r + type2.r + 30;
+    const scale = sizeScale();
+    const r1 = type1.r * scale, r2 = type2.r * scale;
+    const gap = r1 + r2 + 30 * scale;
     const half = gap / 2;
-    const margin = Math.max(type1.r, type2.r) + 20;
+    const margin = Math.max(r1, r2) + 20 * scale;
     const centerX = rand(margin + half, W - margin - half);
     spawnOne(type1, false, centerX - half, baseVy + rand(-0.3, 0.3));
     spawnOne(type2, false, centerX + half, baseVy + rand(-0.3, 0.3));
