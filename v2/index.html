@@ -1724,41 +1724,53 @@
     }
   }
 
-  function drawSpoon(x, y, angle) {
+  function drawKnife(x, y, angle) {
+    const s = sizeScale();
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
+    ctx.scale(s, s);
 
     ctx.beginPath();
-    ctx.moveTo(-72, -6);
-    ctx.lineTo(12, -4);
-    ctx.lineTo(12, 4);
-    ctx.lineTo(-72, 6);
-    ctx.closePath();
-    const handleGrad = ctx.createLinearGradient(-72, 0, 12, 0);
-    handleGrad.addColorStop(0, '#8a5a2b');
-    handleGrad.addColorStop(1, '#d9a55f');
+    if (ctx.roundRect) ctx.roundRect(-68, -11, 58, 22, 11);
+    else ctx.rect(-68, -11, 58, 22);
+    const handleGrad = ctx.createLinearGradient(-68, 0, -10, 0);
+    handleGrad.addColorStop(0, '#ff9ec4');
+    handleGrad.addColorStop(1, '#ffc2dd');
     ctx.fillStyle = handleGrad;
     ctx.fill();
-    ctx.strokeStyle = '#6b4a2b';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#e0709e';
+    ctx.lineWidth = 2;
     ctx.stroke();
 
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.ellipse(38, 0, 26, 17, 0, 0, Math.PI * 2);
-    const bowlGrad = ctx.createRadialGradient(30, -6, 4, 38, 0, 28);
-    bowlGrad.addColorStop(0, '#f0d19a');
-    bowlGrad.addColorStop(1, '#c9985a');
-    ctx.fillStyle = bowlGrad;
+    ctx.arc(-52, 0, 3, 0, Math.PI * 2);
+    ctx.arc(-26, 0, 3, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#8a5a2b';
+
+    ctx.beginPath();
+    ctx.moveTo(-12, -15);
+    ctx.lineTo(46, -8);
+    ctx.quadraticCurveTo(60, 0, 46, 8);
+    ctx.lineTo(-12, 15);
+    ctx.closePath();
+    const bladeGrad = ctx.createLinearGradient(-12, 0, 60, 0);
+    bladeGrad.addColorStop(0, '#dbe9f0');
+    bladeGrad.addColorStop(1, '#f5fbff');
+    ctx.fillStyle = bladeGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#a9c3cf';
     ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.ellipse(30, -6, 8, 4, -0.4, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.fill();
+    ctx.moveTo(0, -8);
+    ctx.quadraticCurveTo(25, -10, 42, -4);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.stroke();
 
     ctx.restore();
   }
@@ -1936,7 +1948,7 @@
       ctx.fillText('⏸ 결과를 확인해보세요...', W / 2, 68 + bh / 2 + 6);
     }
 
-    drawSpoon(pointerPos.x, pointerPos.y, pointerAngle);
+    drawKnife(pointerPos.x, pointerPos.y, pointerAngle);
   }
 
   function loop() {
