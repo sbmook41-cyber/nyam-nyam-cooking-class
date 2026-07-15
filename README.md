@@ -1,11 +1,13 @@
-# 냠냠 요리교실_웹버전
+# 냠냠 요리교실_웹버전_점수표시
 
 과일, 고기, 야채 재료를 마우스로 잘라 요리를 완성하는 웹 게임입니다.
 
 ## 플레이 주소
-https://nyam-nyam-cooking-class.vercel.app
+- 기존 버전: https://nyam-nyam-cooking-class.vercel.app
+- 점수표시(TOP5 리더보드) 버전: https://nyam-nyam-cooking-class.vercel.app/v2
 
 ## 특징
 - 총 4단계 레벨 (레벨이 오를수록 재료 속도가 빨라짐)
 - 재료 조합으로 요리 완성 (예: 소고기+양파 → 불고기)
 - 컴퓨터/모바일 어디서든 실행되는 반응형 웹
+- (v2) 이름 입력 없이 점수가 자동으로 누적 저장되고, 역대 TOP 5 점수를 보여주는 리더보드 (Supabase 연동)
