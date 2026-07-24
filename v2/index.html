@@ -199,6 +199,69 @@
   }
   .hidden { display: none !important; }
 
+  #loginOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: linear-gradient(to bottom, #bfe9ff, #fdf6e3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #loginBox {
+    background: rgba(255,255,255,0.92);
+    border-radius: 16px;
+    padding: 32px 36px;
+    width: 90%;
+    max-width: 340px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  }
+  #loginBox h2 {
+    margin: 0 0 20px;
+    color: #3a1c58;
+  }
+  #loginBox input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border: 2px solid #d8d0c0;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+  #loginBox button {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    background: #ffbe3d;
+    color: #3a1c58;
+    cursor: pointer;
+  }
+  #loginBox button:hover { background: #ffd06b; }
+  #loginError {
+    color: #e6392e;
+    font-size: 13px;
+    margin-top: 10px;
+    font-weight: bold;
+  }
+  #logoutBtn {
+    position: fixed;
+    bottom: 12px;
+    right: 12px;
+    z-index: 15;
+    padding: 6px 14px;
+    font-size: 12px;
+    border: none;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.75);
+    color: #2b2b2b;
+    cursor: pointer;
+  }
+
   @media (max-width: 480px) {
     #hud, #lives {
       font-size: 18px;
@@ -220,6 +283,17 @@
 </style>
 </head>
 <body>
+
+<div id="loginOverlay">
+  <div id="loginBox">
+    <h2>🔒 로그인</h2>
+    <input type="text" id="loginUsername" placeholder="아이디" autocomplete="username">
+    <input type="password" id="loginPassword" placeholder="비밀번호" autocomplete="current-password">
+    <button id="loginBtn">로그인</button>
+    <p id="loginError" class="hidden"></p>
+  </div>
+</div>
+<button id="logoutBtn" class="hidden">로그아웃</button>
 
 <div id="hud">점수: 0</div>
 <div id="timerWrap">
@@ -291,6 +365,59 @@
   const SUPABASE_URL = 'https://oevdcrdcnleuoqziryan.supabase.co';
   const SUPABASE_KEY = 'sb_publishable__r93rJ2Jyvsxc9rABqZU8w_jhokQnJz';
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const loginOverlay = document.getElementById('loginOverlay');
+  const loginUsername = document.getElementById('loginUsername');
+  const loginPassword = document.getElementById('loginPassword');
+  const loginBtn = document.getElementById('loginBtn');
+  const loginError = document.getElementById('loginError');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  const USERNAME_EMAIL_MAP = {
+    sbmook: 'sbmook@nyamnyam.internal',
+    architech: 'architech@nyamnyam.internal',
+    aumleeax: 'aumleeax@nyamnyam.internal'
+  };
+
+  function showGame() {
+    loginOverlay.classList.add('hidden');
+    logoutBtn.classList.remove('hidden');
+  }
+  function showLogin() {
+    loginOverlay.classList.remove('hidden');
+    logoutBtn.classList.add('hidden');
+  }
+
+  sb.auth.getSession().then(function (res) {
+    if (res.data.session) showGame(); else showLogin();
+  });
+
+  loginBtn.addEventListener('click', async function () {
+    loginError.classList.add('hidden');
+    const email = USERNAME_EMAIL_MAP[loginUsername.value.trim()];
+    if (!email) {
+      loginError.textContent = '아이디 또는 비밀번호가 올바르지 않습니다.';
+      loginError.classList.remove('hidden');
+      return;
+    }
+    const { error } = await sb.auth.signInWithPassword({ email: email, password: loginPassword.value });
+    if (error) {
+      loginError.textContent = '아이디 또는 비밀번호가 올바르지 않습니다.';
+      loginError.classList.remove('hidden');
+    } else {
+      loginPassword.value = '';
+      showGame();
+    }
+  });
+
+  loginPassword.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') loginBtn.click();
+  });
+
+  logoutBtn.addEventListener('click', async function () {
+    await sb.auth.signOut();
+    showLogin();
+  });
 
   function renderLeaderboard(rows) {
     if (!rows || !rows.length) {
