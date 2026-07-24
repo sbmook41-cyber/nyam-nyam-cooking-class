@@ -388,8 +388,28 @@
     logoutBtn.classList.add('hidden');
   }
 
+  let currentRole = null;
+  function applyRolePermissions(role) {
+    currentRole = role;
+    if (role === 'viewer') {
+      startBtn.disabled = true;
+      startBtn.textContent = '열람 전용 계정입니다';
+      startBtn.style.opacity = '0.6';
+      startBtn.style.cursor = 'not-allowed';
+    } else {
+      startBtn.disabled = false;
+      startBtn.style.opacity = '';
+      startBtn.style.cursor = '';
+    }
+  }
+
+  async function loadRole() {
+    const { data } = await sb.auth.getUser();
+    applyRolePermissions(data.user ? (data.user.user_metadata.role || null) : null);
+  }
+
   sb.auth.getSession().then(function (res) {
-    if (res.data.session) showGame(); else showLogin();
+    if (res.data.session) { showGame(); loadRole(); } else showLogin();
   });
 
   loginBtn.addEventListener('click', async function () {
@@ -407,6 +427,7 @@
     } else {
       loginPassword.value = '';
       showGame();
+      loadRole();
     }
   });
 
@@ -2199,6 +2220,7 @@
   canvas.addEventListener('touchend', function (e) { e.preventDefault(); pointerUp(); }, { passive: false });
 
   startBtn.addEventListener('click', function () {
+    if (currentRole === 'viewer') return;
     if (endAction === 'nextLevel') startLevel(currentLevel + 1);
     else if (endAction === 'retry') startLevel(currentLevel);
     else restartGame();
